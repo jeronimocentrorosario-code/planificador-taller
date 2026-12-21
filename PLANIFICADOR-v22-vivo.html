@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificador de Taller — Renault Centro (Calendario)</title>
+<style>
+  :root {
+    --slate-900: #0f172a;
+    --slate-800: #1e293b;
+    --slate-700: #334155;
+    --slate-600: #475569;
+    --slate-300: #cbd5e1;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --slate-50: #f8fafc;
+    --job-color: #dc2626;
+    --job-text: #ffffff;
+    --job-font-size: 12px;
+    --grid-font-size: 13px;
+    --font-family: Arial, Helvetica, sans-serif;
+    --row-height: 32px;
+    --slot-width: 26px;
+    --blue: #2563eb;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --white: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+  }
+
+  body {
+    background: #eef2f6;
+    color: var(--slate-800);
+    padding: 14px;
+  }
+
+  .app-container {
+    max-width: 1540px;
+    margin: 0 auto;
+    background: var(--white);
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    border: 1px solid var(--slate-200);
+  }
+
+  .topbar {
+    background: var(--slate-800);
+    color: var(--white);
+    padding: 13px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .topbar-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .topbar h1 { font-size: 17px; font-weight: 700; }
+  .topbar p { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+
+  .topbar-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(203, 213, 225, 0.22);
+  }
+
+  .action-group-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    padding: 0 3px 0 1px;
+    user-select: none;
+  }
+
+  .role-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .role-pill.editor {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  .role-pill.viewer {
+    background: #e0f2fe;
+    color: #075985;
+    border: 1px solid #7dd3fc;
+  }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #ffffff;
+    color: #0f172a;
+    width: 100%;
+    max-width: 640px;
+    border-radius: 10px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+  }
+  .modal-header {
+    background: #1e293b;
+    color: #ffffff;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+  .share-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .share-row { display: flex; gap: 8px; align-items: center; }
+  .share-row input, .share-row textarea {
+    width: 100%;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
+    padding: 7px 9px;
+    font-size: 12px;
+    font-family: Consolas, monospace;
+    background: #ffffff;
+  }
+  .viewer-locked .entry-form,
+  .viewer-locked .suspend-panel,
+  .viewer-locked .style-controls,
+  .viewer-locked #holidayBtn,
+  .viewer-locked #unmarkHolidayBtn,
+  .viewer-locked .topbar-actions .btn-danger,
+  .viewer-locked .topbar-actions .btn-warning,
+  .viewer-locked .jobs-table .btn-danger,
+  .viewer-locked #manualSaveBtn {
+    display: none !important;
+  }
+  .viewer-locked table.timeline td.job-block,
+  .viewer-locked table.timeline td.lunch-block {
+    cursor: default !important;
+  }
+
+  .btn {
+    padding: 7px 12px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.15s ease, transform 0.05s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary { background: #dc2626; color: #ffffff; }
+  .btn-primary:hover { background: #b91c1c; }
+  .btn-warning { background: #d97706; color: #ffffff; }
+  .btn-warning:hover { background: #b45309; }
+  .btn-secondary { background: var(--slate-600); color: var(--white); }
+  .btn-secondary:hover { background: var(--slate-700); }
+  .btn-blue { background: var(--blue); color: var(--white); }
+  .btn-blue:hover { background: #1d4ed8; }
+  .btn-danger { background: #ef4444; color: var(--white); }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  .toolbar {
+    background: var(--slate-100);
+    border-bottom: 1px solid var(--slate-300);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .calendar-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .date-badge {
+    background: var(--white);
+    border: 1px solid var(--slate-300);
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate-900);
+    min-width: 240px;
+    text-align: center;
+  }
+
+  .legend-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .legend-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+  }
+
+  .style-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+
+  .style-group {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--white);
+    border: 1px solid var(--slate-300);
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+
+  .style-group-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--slate-700);
+    cursor: pointer;
+    padding: 2px 4px;
+    user-select: none;
+  }
+
+  .style-group-toggle:hover {
+    color: var(--slate-900);
+  }
+
+  .style-group-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 200;
+    background: var(--white);
+    border: 1px solid var(--slate-300);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+    padding: 10px 12px;
+    min-width: 220px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .style-group.open .style-group-popover {
+    display: flex;
+  }
+
+  .style-group-popover .style-item {
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .style-group-title {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--slate-600);
+    padding-right: 4px;
+    border-right: 1px solid var(--slate-200);
+    user-select: none;
+  }
+
+  .style-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0;
+  }
+
+  .style-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .style-item label { font-weight: 600; color: var(--slate-700); }
+  .style-item select,
+  .style-item input[type="date"],
+  .style-item input[type="number"] {
+    border: 1px solid var(--slate-300);
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 12px;
+    background: var(--white);
+  }
+  .style-item input[type="number"] { width: 58px; }
+
+  .btn-confirm { background: #15803d; color: #ffffff; }
+  .btn-confirm:hover { background: #166534; }
+  .btn-confirm.pending {
+    background: #d97706;
+    animation: pulseWarn 1.2s infinite;
+  }
+  @keyframes pulseWarn {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(217, 119, 6, 0); }
+  }
+
+  /* Suspension Drawer */
+  .suspend-panel {
+    display: none;
+    background: #fffbeb;
+    border-bottom: 1px solid #fcd34d;
+    padding: 12px 18px;
+  }
+  .suspend-panel.open { display: block; }
+  .suspend-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.4fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  @media (max-width: 900px) {
+    .suspend-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .suspend-list {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .suspend-chip {
+    background: #ffffff;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  .section { padding: 14px 18px; }
+
+  .grid-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--slate-600);
+    border-radius: 5px;
+  }
+
+  table.timeline {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  table.timeline th.mech-header {
+    width: 185px;
+    background: var(--slate-800);
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 700;
+    border-right: 2px solid var(--slate-600);
+    text-align: center;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+  }
+
+  table.timeline th.hour-header {
+    background: var(--slate-700);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 0;
+    border-left: 2px solid var(--slate-600);
+    border-right: 2px solid var(--slate-600);
+    border-bottom: 1px solid var(--slate-300);
+    text-align: center;
+  }
+
+  table.timeline th.sub-header {
+    background: var(--slate-100);
+    color: var(--slate-700);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 0;
+    border-bottom: 2px solid var(--slate-800);
+    border-right: 1px solid var(--slate-300);
+    text-align: center;
+  }
+
+  table.timeline th.sub-header.hour-start { border-left: 2px solid var(--slate-600); }
+
+  table.timeline td.mech-name {
+    background: var(--white);
+    color: var(--slate-900);
+    font-size: var(--grid-font-size);
+    font-weight: 700;
+    padding: 0 10px;
+    border-right: 2px solid var(--slate-600);
+    border-bottom: 1px solid var(--slate-300);
+    height: var(--row-height);
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  table.timeline tr:nth-child(even) td.mech-name { background: var(--slate-50); }
+  table.timeline tr.mech-suspended td.mech-name {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  .mech-subtag {
+    display: inline-block;
+    margin-left: 6px;
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 9px;
+    font-weight: 800;
+    vertical-align: middle;
+  }
+
+  table.timeline td.slot {
+    height: var(--row-height);
+    border-right: 1px solid var(--slate-200);
+    border-bottom: 1px solid var(--slate-300);
+    text-align: center;
+    vertical-align: middle;
+    padding: 0;
+    transition: background 0.1s ease;
+  }
+
+  table.timeline td.slot.hour-start { border-left: 2px solid var(--slate-600); }
+  table.timeline td.slot.empty-slot { background: var(--white); }
+  table.timeline tr:nth-child(even) td.slot.empty-slot { background: var(--slate-50); }
+
+  table.timeline td.slot.drop-target {
+    background: #dbeafe !important;
+    outline: 2px dashed var(--blue);
+    outline-offset: -2px;
+  }
+
+  table.timeline td.suspended-slot {
+    background: repeating-linear-gradient(
+      -45deg,
+      #fee2e2,
+      #fee2e2 6px,
+      #fecaca 6px,
+      #fecaca 12px
+    );
+    color: #991b1b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #fca5a5;
+    text-align: center;
+    user-select: none;
+  }
+
+  table.timeline td.blocked-start {
+    background: repeating-linear-gradient(
+      -45deg,
+      #cbd5e1,
+      #cbd5e1 5px,
+      #e2e8f0 5px,
+      #e2e8f0 10px
+    );
+    color: #334155;
+    font-size: 9px;
+    font-weight: 700;
+    border: 1px solid #94a3b8;
+    text-align: center;
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  table.timeline td.lunch-block {
+    background: repeating-linear-gradient(
+      -45deg,
+      #cbd5e1,
+      #cbd5e1 5px,
+      #e2e8f0 5px,
+      #e2e8f0 10px
+    );
+    color: #334155;
+    font-size: 9px;
+    font-weight: 700;
+    border: 1px solid #94a3b8;
+    text-align: center;
+    vertical-align: middle;
+    cursor: grab;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  table.timeline td.job-block {
+    font-family: var(--font-family);
+    font-weight: 700;
+    font-size: var(--job-font-size);
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: grab;
+    user-select: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+
+  .cat-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+  }
+
+  .entry-card {
+    margin-top: 16px;
+    border: 1px solid var(--slate-300);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .entry-header {
+    background: var(--slate-800);
+    color: var(--white);
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .entry-form {
+    display: grid;
+    grid-template-columns: 1.15fr 1.3fr 1fr 0.75fr 0.75fr 0.65fr auto;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--slate-50);
+    border-bottom: 1px solid var(--slate-200);
+    align-items: end;
+  }
+
+  @media (max-width: 960px) {
+    .entry-form { grid-template-columns: 1fr 1fr; }
+  }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--slate-600);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--slate-300);
+    border-radius: 4px;
+    font-size: 13px;
+    background: var(--white);
+    color: var(--slate-900);
+  }
+
+  .field input.auto-fin {
+    background: #eff6ff;
+    color: var(--blue);
+    font-weight: 700;
+    border-color: #93c5fd;
+  }
+
+  .alert-box {
+    margin: 8px 14px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+  }
+  .alert-box.error { display: block; background: var(--red-bg); color: #991b1b; border: 1px solid #fca5a5; }
+  .alert-box.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+  table.jobs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.jobs-table th {
+    background: var(--slate-700);
+    color: var(--white);
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  table.jobs-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--slate-200);
+    vertical-align: middle;
+  }
+  table.jobs-table tr:nth-child(even) td { background: var(--slate-50); }
+
+  .badge-ok {
+    background: #dcfce7;
+    color: #166534;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .split-tag {
+    display: inline-block;
+    margin-left: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .empty-state { text-align: center; padding: 18px; color: var(--slate-600); font-size: 13px; }
+
+  .summary-bar {
+    display: flex;
+    gap: 18px;
+    padding: 10px 18px;
+    background: var(--slate-50);
+    border-top: 1px solid var(--slate-200);
+    font-size: 12px;
+    color: var(--slate-700);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .summary-metrics { display: flex; gap: 16px; flex-wrap: wrap; }
+  .save-status { font-weight: 700; color: #15803d; }
+
+  #hoverTooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+    max-width: 320px;
+    display: none;
+  }
+  #hoverTooltip .tt-title { font-weight: 700; color: #ffffff; margin-bottom: 2px; }
+  #hoverTooltip .tt-meta { color: #cbd5e1; font-size: 11px; }
+
+  .non-working-banner {
+    display: none;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .non-working-banner.active { display: flex; }
+  .non-working-banner.holiday {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #78350f;
+  }
+  .non-working-slot {
+    background: repeating-linear-gradient(
+      -45deg,
+      #e2e8f0,
+      #e2e8f0 6px,
+      #cbd5e1 6px,
+      #cbd5e1 12px
+    );
+    color: #334155;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    border-bottom: 1px solid #94a3b8;
+    text-align: center;
+    user-select: none;
+  }
+  .non-working-slot.holiday {
+    background: repeating-linear-gradient(
+      -45deg,
+      #fef3c7,
+      #fef3c7 6px,
+      #fde68a 6px,
+      #fde68a 12px
+    );
+    color: #92400e;
+    border-bottom: 1px solid #f59e0b;
+  }
+  .entry-form.disabled-form {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .print-only-header { display: none; }
+  @media print {
+    body { background: #ffffff !important; padding: 0 !important; }
+    .app-container { box-shadow: none !important; border: none !important; max-width: 100% !important; }
+    .topbar, .toolbar, .suspend-panel, .entry-form, #alertBox, .summary-bar, #hoverTooltip, .no-print,
+    .jobs-table th:last-child, .jobs-table td:last-child { display: none !important; }
+    .print-only-header {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 4px 10px;
+      border-bottom: 2px solid #0f172a;
+      margin-bottom: 10px;
+    }
+    .grid-wrapper { overflow: visible !important; }
+    table.timeline { min-width: 0 !important; width: 100% !important; }
+    table.timeline td.job-block, table.timeline td.lunch-block, table.timeline td.blocked-start, table.timeline td.suspended-slot {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      box-shadow: none !important;
+    }
+  }
+
+  .sync-bar {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 8px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid #334155;
+    font-size: 12px;
+  }
+  .sync-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sync-controls input {
+    padding: 5px 8px;
+    border-radius: 5px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 12px;
+    min-width: 220px;
+  }
+  .sync-status {
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .sync-status.ok { color: #4ade80; }
+  .sync-status.warn { color: #fbbf24; }
+  .sync-status.err { color: #f87171; }
+
+
+  .sync-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .sync-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 400;
+    width: 390px;
+    max-width: 92vw;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.38);
+    padding: 12px 14px;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .sync-dropdown.open .sync-popover {
+    display: flex;
+  }
+  .sync-popover-title {
+    font-weight: 800;
+    font-size: 12px;
+    color: #e2e8f0;
+  }
+  .sync-popover input {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 11px;
+    font-family: Consolas, monospace;
+  }
+  .sync-popover-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sync-popover-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #334155;
+  }
+  .viewer-locked .sync-popover input,
+  .viewer-locked .sync-popover .btn-confirm,
+  .viewer-locked .sync-popover .btn-secondary[onclick="clearSyncConfig()"],
+  .viewer-locked #modeToggleBtn,
+  .viewer-locked #shareViewerBtn {
+    display: none !important;
+  }
+  .share-status-note {
+    font-size: 11px;
+    color: #166534;
+    font-weight: 700;
+    min-height: 16px;
+  }
+
+
+  .action-group-subtle {
+    background: rgba(15, 23, 42, 0.25) !important;
+    border-color: rgba(203, 213, 225, 0.14) !important;
+    opacity: 0.88;
+  }
+  .action-group-subtle .action-group-label {
+    color: #94a3b8;
+  }
+  .btn-subtle {
+    background: rgba(51, 65, 85, 0.65);
+    color: #e2e8f0;
+    border: 1px solid rgba(203, 213, 225, 0.18);
+  }
+  .btn-subtle:hover {
+    background: rgba(71, 85, 105, 0.85);
+    color: #ffffff;
+  }
+
+
+  .subtle-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .subtle-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 420;
+    min-width: 190px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+    padding: 6px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .subtle-dropdown.open .subtle-popover {
+    display: flex;
+  }
+  .subtle-popover button {
+    width: 100%;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .viewer-locked #vivoDropdownGroup,
+  .viewer-locked #jsonDropdownGroup {
+    display: none !important;
+  }
+
+</style>
+</head>
+<body>
+<div class="app-container">
+  <div class="topbar">
+    <div>
+      <h1>PLANIFICADOR TALLER RENAULT CENTRO</h1>
+    </div>
+    <div class="topbar-actions-row">
+    <div class="topbar-actions">
+      <div class="action-group">
+        <span class="action-group-label">Día</span>
+        <button class="btn btn-warning" onclick="toggleSuspendPanel()">Suspender mecánico</button>
+        <button class="btn btn-secondary" id="holidayBtn" onclick="toggleHolidayCurrentDate()">Marcar feriado</button>
+        <button class="btn btn-danger" onclick="clearCurrentDate()">Vaciar día</button>
+      </div>
+
+      <div class="action-group">
+        <span class="action-group-label">Salida</span>
+        <button class="btn btn-blue" onclick="exportDayImage('png')">PNG</button>
+        <button class="btn btn-blue" onclick="exportDayImage('jpeg')">JPG</button>
+        <button class="btn btn-blue" onclick="printWorkshop()">Imprimir</button>
+      </div>
+
+
+      <div class="action-group action-group-subtle" id="vivoDropdownGroup">
+        <div class="subtle-dropdown" id="vivoDropdown">
+          <button type="button" class="btn btn-subtle btn-sm" id="vivoToggleBtn" aria-expanded="false" onclick="toggleVivoMenu(event)">Vivo ▾</button>
+          <div class="subtle-popover" id="vivoMenuPopover" onclick="event.stopPropagation()">
+            <button type="button" class="btn btn-subtle btn-sm" onclick="openSyncFromVivoMenu()">Configurar Sync / URL</button>
+            <button type="button" class="btn btn-subtle btn-sm" id="shareViewerBtn" onclick="closeVivoMenu(); openShareViewerModal();">Compartir lector</button>
+            <button type="button" class="btn btn-subtle btn-sm" id="modeToggleBtn" onclick="closeVivoMenu(); toggleViewerMode();">Modo Lectura</button>
+          </div>
+        </div>
+        <div class="sync-dropdown" id="syncDropdown">
+          <div class="sync-popover" id="syncPopover" onclick="event.stopPropagation()">
+            <div class="sync-popover-title">Sincronización en vivo:</div>
+            <input type="url" id="syncUrlInput" placeholder="Pegá aquí la URL de Apps Script Web App (o dejá local)">
+            <input type="text" id="syncRoomInput" placeholder="Sala (ej: taller-renault-centro)">
+            <div class="sync-popover-actions">
+              <button type="button" class="btn btn-confirm btn-sm" onclick="saveSyncConfig()">Conectar</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearSyncConfig()">Solo local</button>
+              <button type="button" class="btn btn-blue btn-sm" onclick="syncNow(true)">Actualizar</button>
+            </div>
+            <div class="sync-popover-meta">
+              <span id="roleBadge" class="role-pill editor">EDITOR</span>
+              <span id="syncStatusText" class="sync-status">Local (sin nube)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-group" id="jsonDropdownGroup">
+        <button class="btn btn-primary" id="manualSaveBtn" onclick="manualSave()">Guardar</button>
+        <div class="subtle-dropdown" id="jsonDropdown">
+          <button type="button" class="btn btn-subtle btn-sm" id="jsonToggleBtn" aria-expanded="false" onclick="toggleJsonMenu(event)">JSON ▾</button>
+          <div class="subtle-popover" id="jsonMenuPopover" onclick="event.stopPropagation()">
+            <button type="button" class="btn btn-subtle btn-sm" onclick="closeJsonMenu(); exportBackup();">Exportar JSON</button>
+            <button type="button" class="btn btn-subtle btn-sm" onclick="closeJsonMenu(); document.getElementById('importInput').click();">Importar JSON</button>
+          </div>
+        </div>
+        <input type="file" id="importInput" accept=".json" style="display:none" onchange="importBackup(event)">
+      </div>
+    </div>
+    </div>
+  </div>
+
+  
+
+
+  <div class="suspend-panel" id="suspendPanel">
+    <form class="suspend-grid" onsubmit="addSuspension(event)">
+      <div class="field">
+        <label for="suspMechInput">Mecánico</label>
+        <select id="suspMechInput"></select>
+      </div>
+      <div class="field">
+        <label for="suspScopeInput">Tipo de suspensión</label>
+        <select id="suspScopeInput">
+          <option value="day">Por día (fecha seleccionada)</option>
+          <option value="week">Por semana (lun a dom de la semana)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="suspReasonInput">Motivo (opcional)</label>
+        <input type="text" id="suspReasonInput" placeholder="Ej: Vacaciones, médico, franco...">
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-warning">Suspender</button>
+        <button type="button" class="btn btn-danger" onclick="cancelSelectedSuspension()">Cancelar suspensión</button>
+        <button type="button" class="btn btn-secondary" onclick="toggleSuspendPanel()">Cerrar</button>
+      </div>
+    </form>
+    <div class="suspend-list" id="suspendList"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="calendar-nav">
+      <button class="btn btn-secondary btn-sm" onclick="shiftDate(-1)">◀ Día anterior</button>
+      <input type="date" id="datePicker" onchange="onDatePick(this.value)">
+      <button class="btn btn-secondary btn-sm" onclick="shiftDate(1)">Día siguiente ▶</button>
+      <button class="btn btn-blue btn-sm" onclick="goToday()">Hoy</button>
+      <div class="date-badge" id="dateLabel"></div>
+      <div class="legend-pills">
+        <span class="legend-pill" style="background:#16a34a;color:#ffffff;">PAGO</span>
+        <span class="legend-pill" style="background:#eab308;color:#0f172a;">GARANTIA</span>
+        <span class="legend-pill" style="background:#dc2626;color:#ffffff;">FALLA</span>
+        <span class="legend-pill" style="background:#2563eb;color:#ffffff;">INTERNO</span>
+      </div>
+    </div>
+
+    <div class="style-controls">
+      <div class="style-group" id="typoGroup">
+        <button type="button" class="style-group-toggle" id="typoToggleBtn" aria-expanded="false" onclick="toggleStylePopover(event, 'typoGroup', 'typoToggleBtn', 'typoArrow')">
+          <span>Tipografía</span>
+          <span id="typoArrow">▾</span>
+        </button>
+        <div class="style-group-popover" id="typoPopover">
+          <div class="style-item">
+            <label for="fontFamilyInput">Fuente</label>
+            <select id="fontFamilyInput" onchange="markStylePending()">
+              <option value='"Segoe UI", Calibri, Arial, sans-serif'>Segoe UI</option>
+              <option value='Calibri, Arial, sans-serif'>Calibri</option>
+              <option value='Arial, Helvetica, sans-serif'>Arial</option>
+              <option value='Verdana, Geneva, sans-serif'>Verdana</option>
+              <option value='Tahoma, Geneva, sans-serif'>Tahoma</option>
+              <option value='Consolas, monospace'>Consolas</option>
+            </select>
+          </div>
+          <div class="style-item">
+            <label for="jobFontInput">Bloque</label>
+            <input type="number" id="jobFontInput" min="8" max="24" value="12" onchange="markStylePending()">
+          </div>
+          <div class="style-item">
+            <label for="gridFontInput">Nombres</label>
+            <input type="number" id="gridFontInput" min="9" max="24" value="13" onchange="markStylePending()">
+          </div>
+        </div>
+      </div>
+
+      <div class="style-group" id="gridGroup">
+        <button type="button" class="style-group-toggle" id="gridToggleBtn" aria-expanded="false" onclick="toggleStylePopover(event, 'gridGroup', 'gridToggleBtn', 'gridArrow')">
+          <span>Grilla</span>
+          <span id="gridArrow">▾</span>
+        </button>
+        <div class="style-group-popover" id="gridPopover">
+          <div class="style-item">
+            <label for="rowHeightInput">Alto</label>
+            <input type="number" id="rowHeightInput" min="30" max="90" value="32" onchange="markStylePending()">
+          </div>
+          <div class="style-item">
+            <label for="slotWidthInput">Ancho</label>
+            <input type="number" id="slotWidthInput" min="18" max="65" value="26" onchange="markStylePending()">
+          </div>
+        </div>
+      </div>
+
+      <div class="style-actions">
+        <button class="btn btn-confirm btn-sm" id="confirmStyleBtn" onclick="confirmStyles()">Confirmar</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetStyles()">Restaurar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="print-only-header" id="printHeader">
+      <h2>TALLER RENAULT CENTRO — Planilla de Taller</h2>
+      <div id="printDateMeta"></div>
+    </div>
+
+    <div class="non-working-banner" id="nonWorkingBanner">
+      <span id="nonWorkingText"></span>
+      <button type="button" class="btn btn-danger btn-sm no-print" id="unmarkHolidayBtn" style="display:none;" onclick="toggleHolidayCurrentDate()">Quitar feriado</button>
+    </div>
+    <div class="grid-wrapper">
+      <table class="timeline" id="timelineTable"></table>
+    </div>
+
+    <div class="entry-card">
+      <div class="entry-header">
+        <span id="formTitle">CARGA DE TRABAJOS</span>
+        <span style="font-size:11px; font-weight:400; color:#cbd5e1;">Tip: arrastrá bloques dentro de filas activas o mové ALM dentro de su fila</span>
+      </div>
+
+      <form class="entry-form" id="jobForm" onsubmit="saveJob(event)">
+        <input type="hidden" id="editId" value="">
+        <div class="field">
+          <label for="mechInput">Mecánico</label>
+          <select id="mechInput" required onchange="updateAutoEnd()"></select>
+        </div>
+        <div class="field">
+          <label for="nameInput">Nombre del trabajo / Patente</label>
+          <input type="text" id="nameInput" placeholder="Ej: AF878VX o Service 10.000 km" required>
+        </div>
+        <div class="field">
+          <label for="categoryInput">Categoría</label>
+          <select id="categoryInput" required>
+            <option value="PAGO">PAGO</option>
+            <option value="GARANTIA">GARANTIA</option>
+            <option value="FALLAS">FALLA</option>
+            <option value="INTERNO">INTERNO</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="startInput">Inicio</label>
+          <select id="startInput" required onchange="updateAutoEnd()"></select>
+        </div>
+        <div class="field">
+          <label for="durInput">Duración (hs)</label>
+          <select id="durInput" required onchange="updateAutoEnd()"></select>
+        </div>
+        <div class="field">
+          <label for="endDisplay">Fin (auto)</label>
+          <input type="text" id="endDisplay" class="auto-fin" readonly placeholder="--:--">
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Cargar trabajo</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">Cancelar</button>
+        </div>
+      </form>
+
+      <div id="alertBox" class="alert-box"></div>
+
+      <table class="jobs-table">
+        <thead>
+          <tr>
+            <th>Mecánico</th>
+            <th>Nombre del trabajo / Patente</th>
+            <th>Categoría</th>
+            <th>Inicio</th>
+            <th>Duración</th>
+            <th>Fin (auto)</th>
+            <th>Estado</th>
+            <th style="text-align:right;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="jobsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-metrics" id="summaryMetrics"></div>
+    <div class="save-status" id="saveStatus">Guardado automático activo</div>
+  </div>
+  <div style="text-align:center; padding:5px 12px 7px; font-size:10px; color:#94a3b8; background:#f8fafc; letter-spacing:0.2px;">Creado por Jerónimo Chiminello</div>
+</div>
+
+  <div class="modal-backdrop" id="shareViewerModal" onclick="closeShareViewerModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>Compartir planilla en modo SOLO LECTURA</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeShareViewerModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-box">
+          <strong>Enlace bloqueado para lector (no permite cambiar a Editor)</strong>
+          <span style="font-size:12px; color:#475569;">Al abrir este enlace, la otra persona entra fijada en <strong>SOLO LECTURA</strong> con la URL de sincronización y la sala ya configuradas.</span>
+          <div class="share-row">
+            <input type="text" id="viewerShareLinkInput" readonly>
+            <button type="button" class="btn btn-blue btn-sm" onclick="copyViewerShareLink()">Copiar enlace</button>
+          </div>
+          <div class="share-status-note" id="viewerShareStatus"></div>
+        </div>
+
+        <div class="share-box">
+          <strong>Código embebido / HTML listo para enviar (si lo abrís como archivo local)</strong>
+          <span style="font-size:12px; color:#475569;">Si no usás hosting web y pasás el archivo, podés descargar una copia ya bloqueada en modo lector con esta URL y sala preconfiguradas.</span>
+          <div class="share-row">
+            <button type="button" class="btn btn-confirm btn-sm" onclick="downloadLockedViewerHtml()">Descargar HTML solo lector</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div id="hoverTooltip"></div>
+
+<script>
+  const MECHANICS = [
+    "MARTIN GONZALEZ",
+    "MARIO CEBOLLEZ",
+    "LUCIANO GALIZIA",
+    "LEONARDO PATTI",
+    "FERNANDO DOMINGUEZ",
+    "DANIEL CAPRA"
+  ];
+
+  const CATEGORY_STYLES = {
+    FALLAS:   { bg: "#dc2626", text: "#ffffff", label: "FALLA" },
+    PAGO:     { bg: "#16a34a", text: "#ffffff", label: "PAGO" },
+    GARANTIA: { bg: "#eab308", text: "#0f172a", label: "GARANTIA" },
+    INTERNO:  { bg: "#2563eb", text: "#ffffff", label: "INTERNO" }
+  };
+
+  const START_MIN = 8 * 60;
+  const END_MIN = 17 * 60 + 30;
+  const STEP_MIN = 15;
+  const TOTAL_SLOTS = (END_MIN - START_MIN) / STEP_MIN;
+  const MORNING_BLOCK_DUR = 30;
+  const MORNING_BLOCK_END = START_MIN + MORNING_BLOCK_DUR;
+  const LUNCH_DUR = 30;
+  const DEFAULT_LUNCH_START = 12 * 60 + 30;
+
+  const STORAGE_KEY = "renault_centro_calendario_v4";
+  const PREV_STORAGE_KEYS = ["renault_centro_calendario_v3", "renault_centro_calendario_v2"];
+
+  const DEFAULT_STYLE = {
+    fontFamily: "Arial, Helvetica, sans-serif",
+    jobFont: "12",
+    gridFont: "13",
+    rowHeight: "32",
+    slotWidth: "26"
+  };
+
+  let state = loadState();
+  let currentDate = getTodayISO();
+  let draggedItem = null;
+  let stylePending = false;
+
+  function toISO(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getTodayISO() { return toISO(new Date()); }
+
+  function parseISO(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function formatDateLabel(iso) {
+    const dt = parseISO(iso);
+    const dias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    return `${dias[dt.getDay()]} ${dt.getDate()} de ${meses[dt.getMonth()]} ${dt.getFullYear()}`;
+  }
+
+  function getWeekRange(iso) {
+    const dt = parseISO(iso);
+    const day = dt.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const start = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + diffToMonday);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { startISO: toISO(start), endISO: toISO(end) };
+  }
+
+  function normalizeCategory(cat) {
+    const up = String(cat || "FALLAS").toUpperCase();
+    if (up === "FALLA") return "FALLAS";
+    return CATEGORY_STYLES[up] ? up : "FALLAS";
+  }
+
+  function loadState() {
+    try {
+      const keys = [STORAGE_KEY, ...PREV_STORAGE_KEYS];
+      for (const k of keys) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const jobsByDate = parsed.jobsByDate || {};
+        Object.keys(jobsByDate).forEach(iso => {
+          if (!Array.isArray(jobsByDate[iso])) return;
+          jobsByDate[iso] = jobsByDate[iso].map(j => ({
+            ...j,
+            category: normalizeCategory(j.category)
+          }));
+        });
+        return {
+          jobsByDate,
+          lunchByDate: parsed.lunchByDate || {},
+          holidaysByDate: parsed.holidaysByDate || {},
+          suspensions: Array.isArray(parsed.suspensions) ? parsed.suspensions : [],
+          style: Object.assign({}, DEFAULT_STYLE, parsed.style || {})
+        };
+      }
+    } catch (e) {}
+    return { jobsByDate: {}, lunchByDate: {}, holidaysByDate: {}, suspensions: [], style: Object.assign({}, DEFAULT_STYLE) };
+  }
+
+  function persistState(msg = "Guardado automático activo") {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const el = document.getElementById("saveStatus");
+      if (el) el.textContent = msg;
+    } catch (e) {
+      showAlert("No se pudo guardar en el navegador (espacio lleno o modo restringido). Exportá un respaldo JSON.");
+    }
+  }
+
+  function manualSave() {
+    persistState("Cambios guardados ✓");
+    showAlert("Cambios guardados en el navegador.", "ok");
+    setTimeout(() => showAlert(""), 2200);
+  }
+
+  function getDayJobs(iso = currentDate) {
+    if (!Array.isArray(state.jobsByDate[iso])) state.jobsByDate[iso] = [];
+    return state.jobsByDate[iso];
+  }
+
+  function getSuspension(mech, iso = currentDate) {
+    return (state.suspensions || []).find(s =>
+      s.mechanic === mech && iso >= s.startISO && iso <= s.endISO
+    ) || null;
+  }
+
+  function isMechanicSuspended(mech, iso = currentDate) {
+    return Boolean(getSuspension(mech, iso));
+  }
+
+  function isWeekend(iso = currentDate) {
+    const dow = parseISO(iso).getDay();
+    return dow === 0 || dow === 6;
+  }
+
+  function getHoliday(iso = currentDate) {
+    if (!state.holidaysByDate) state.holidaysByDate = {};
+    return state.holidaysByDate[iso] || null;
+  }
+
+  function isHoliday(iso = currentDate) {
+    return Boolean(getHoliday(iso));
+  }
+
+  function getNonWorkingReason(iso = currentDate) {
+    const hol = getHoliday(iso);
+    if (hol) return { type: "holiday", label: `FERIADO${hol.reason ? ` — ${hol.reason}` : ""}` };
+    if (isWeekend(iso)) {
+      const dow = parseISO(iso).getDay();
+      return { type: "weekend", label: `NO LABORABLE (${dow === 6 ? "Sábado" : "Domingo"})` };
+    }
+    return null;
+  }
+
+  function toggleHolidayCurrentDate() {
+    if (!state.holidaysByDate) state.holidaysByDate = {};
+    if (state.holidaysByDate[currentDate]) {
+      delete state.holidaysByDate[currentDate];
+      persistState("Feriado quitado ✓");
+      showAlert(`Se quitó la marca de feriado del ${currentDate}.`, "ok");
+    } else {
+      const reason = prompt("Motivo del feriado (opcional):", "Feriado");
+      if (reason === null) return;
+      state.holidaysByDate[currentDate] = { reason: reason.trim() || "Feriado" };
+      persistState("Feriado guardado ✓");
+      showAlert(`Día ${currentDate} marcado como feriado. No se pueden cargar trabajos.`, "ok");
+    }
+    cancelEdit();
+    renderAll();
+  }
+
+  function toggleSuspendPanel() {
+    const panel = document.getElementById("suspendPanel");
+    panel.classList.toggle("open");
+    renderSuspensions();
+  }
+
+  function addSuspension(e) {
+    e.preventDefault();
+    const mechanic = document.getElementById("suspMechInput").value;
+    const scope = document.getElementById("suspScopeInput").value;
+    const reason = document.getElementById("suspReasonInput").value.trim() || (scope === "week" ? "Vacaciones / Semana" : "Falta del día");
+
+    const range = scope === "week"
+      ? getWeekRange(currentDate)
+      : { startISO: currentDate, endISO: currentDate };
+
+    state.suspensions = (state.suspensions || []).filter(s =>
+      !(s.mechanic === mechanic && s.startISO === range.startISO && s.endISO === range.endISO)
+    );
+    state.suspensions.push({
+      id: "susp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      mechanic,
+      scope,
+      startISO: range.startISO,
+      endISO: range.endISO,
+      reason
+    });
+
+    document.getElementById("suspReasonInput").value = "";
+    persistState("Suspensión guardada ✓");
+    showAlert(
+      `${mechanic} suspendido ${scope === "week" ? `del ${range.startISO} al ${range.endISO}` : `el ${range.startISO}`}.`,
+      "ok"
+    );
+    renderAll();
+  }
+
+  function removeSuspension(id) {
+    state.suspensions = (state.suspensions || []).filter(s => s.id !== id);
+    persistState("Suspensión cancelada ✓");
+    showAlert("Suspensión cancelada.", "ok");
+    renderAll();
+  }
+
+  function cancelSelectedSuspension() {
+    const mechanic = document.getElementById("suspMechInput").value;
+    const scope = document.getElementById("suspScopeInput").value;
+    const range = scope === "week"
+      ? getWeekRange(currentDate)
+      : { startISO: currentDate, endISO: currentDate };
+
+    const before = (state.suspensions || []).length;
+    state.suspensions = (state.suspensions || []).filter(s => {
+      if (s.mechanic !== mechanic) return true;
+      const overlaps = s.startISO <= range.endISO && s.endISO >= range.startISO;
+      return !overlaps;
+    });
+    const removed = before - state.suspensions.length;
+    if (removed > 0) {
+      persistState("Suspensión cancelada ✓");
+      showAlert(`Se canceló la suspensión de ${mechanic} (${scope === "week" ? `semana ${range.startISO} a ${range.endISO}` : range.startISO}).`, "ok");
+    } else {
+      showAlert(`${mechanic} no tenía una suspensión activa en ${scope === "week" ? "esta semana" : currentDate}.`, "error");
+    }
+    renderAll();
+  }
+
+  function renderSuspensions() {
+    const container = document.getElementById("suspendList");
+    const active = (state.suspensions || []).filter(s => s.endISO >= currentDate);
+    if (active.length === 0) {
+      container.innerHTML = `<span style="font-size:12px;color:#92400e;">Sin suspensiones activas desde ${currentDate}.</span>`;
+      return;
+    }
+    container.innerHTML = active.map(s => `
+      <div class="suspend-chip">
+        <span>${escapeHtml(s.mechanic)} • ${s.startISO === s.endISO ? `Día ${s.startISO}` : `Semana ${s.startISO} a ${s.endISO}`} (${escapeHtml(s.reason)})</span>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeSuspension('${s.id}')">Cancelar suspensión</button>
+      </div>
+    `).join("");
+  }
+
+  const DEFAULT_LUNCH_BY_MECH = {
+    "MARTIN GONZALEZ": 14 * 60,        // 14:00
+    "MARIO CEBOLLEZ": 13 * 60,         // 13:00
+    "LUCIANO GALIZIA": 13 * 60,        // 13:00
+    "FERNANDO DOMINGUEZ": 13 * 60,     // 13:00
+    "DANIEL CAPRA": 12 * 60 + 30,      // 12:30
+    "LEONARDO PATTI": 12 * 60 + 30     // 12:30 (Mar, Mié, Vie)
+  };
+  const LEO_EARLY_END_MIN = 13 * 60;   // Lunes y Jueves inactivo desde 13:00
+
+  function isLeoEarlyDay(iso = currentDate) {
+    const dow = parseISO(iso).getDay(); // 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
+    return dow === 1 || dow === 4;
+  }
+
+  function getMechEndMin(mech, iso = currentDate) {
+    if (mech === "LEONARDO PATTI" && isLeoEarlyDay(iso)) return LEO_EARLY_END_MIN;
+    return END_MIN;
+  }
+
+  function getDefaultLunchStart(mech, iso = currentDate) {
+    if (mech === "LEONARDO PATTI" && isLeoEarlyDay(iso)) return null; // Lun y Jue no corta almuerzo
+    return DEFAULT_LUNCH_BY_MECH[mech] !== undefined ? DEFAULT_LUNCH_BY_MECH[mech] : DEFAULT_LUNCH_START;
+  }
+
+  function getLunchStart(mech, iso = currentDate) {
+    if (mech === "LEONARDO PATTI" && isLeoEarlyDay(iso)) return null;
+    if (!state.lunchByDate[iso]) state.lunchByDate[iso] = {};
+    if (typeof state.lunchByDate[iso][mech] !== "number") {
+      state.lunchByDate[iso][mech] = getDefaultLunchStart(mech, iso);
+    }
+    return state.lunchByDate[iso][mech];
+  }
+
+  function applyScheduleTemplateToAllDates() {
+    // Replica el formato de descanso, corte de almuerzo y franja inactiva (10/01 - 16/01) a todo el calendario
+    state.lunchByDate = {};
+    Object.keys(state.jobsByDate || {}).forEach(iso => {
+      state.lunchByDate[iso] = {};
+      MECHANICS.forEach(mech => {
+        const defLunch = getDefaultLunchStart(mech, iso);
+        if (defLunch !== null) state.lunchByDate[iso][mech] = defLunch;
+      });
+    });
+  }
+
+  function setLunchStart(mech, startMin, iso = currentDate) {
+    if (!state.lunchByDate[iso]) state.lunchByDate[iso] = {};
+    state.lunchByDate[iso][mech] = startMin;
+  }
+
+  function getJobSegments(job, lunchStart) {
+    const rawEnd = job.startMin + job.durMin;
+    if (lunchStart === null || lunchStart === undefined) {
+      return [{ start: job.startMin, end: rawEnd, dur: job.durMin, job }];
+    }
+    const lunchEnd = lunchStart + LUNCH_DUR;
+    if (job.startMin < lunchStart && rawEnd > lunchStart) {
+      const part1Dur = lunchStart - job.startMin;
+      const part2Dur = job.durMin - part1Dur;
+      return [
+        { start: job.startMin, end: lunchStart, dur: part1Dur, job },
+        { start: lunchEnd, end: lunchEnd + part2Dur, dur: part2Dur, job }
+      ];
+    }
+    return [{ start: job.startMin, end: rawEnd, dur: job.durMin, job }];
+  }
+
+  function getEffectiveEnd(startMin, durMin, lunchStart) {
+    const segs = getJobSegments({ startMin, durMin }, lunchStart);
+    return segs[segs.length - 1].end;
+  }
+
+  function minToHHMM(m) {
+    const h = Math.floor(m / 60);
+    const min = m % 60;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  }
+
+  function initControls() {
+    document.getElementById("datePicker").value = currentDate;
+
+    const mechOpts = MECHANICS.map(m => `<option value="${m}">${m}</option>`).join("");
+    document.getElementById("mechInput").innerHTML = mechOpts;
+    document.getElementById("suspMechInput").innerHTML = mechOpts;
+
+    const startSel = document.getElementById("startInput");
+    let startOpts = "";
+    for (let m = MORNING_BLOCK_END; m < END_MIN; m += STEP_MIN) {
+      startOpts += `<option value="${m}">${minToHHMM(m)}</option>`;
+    }
+    startSel.innerHTML = startOpts;
+    startSel.value = String(9 * 60);
+
+    const durSel = document.getElementById("durInput");
+    let durOpts = "";
+    for (let i = 1; i <= 36; i++) {
+      const hours = i * 0.25;
+      durOpts += `<option value="${i * STEP_MIN}">${hours.toFixed(2).replace(".", ",")} hs</option>`;
+    }
+    durSel.innerHTML = durOpts;
+    durSel.value = String(90);
+
+    applyStyleInputs();
+    updateAutoEnd();
+  }
+
+  function applyStyleInputs() {
+    document.getElementById("fontFamilyInput").value = state.style.fontFamily;
+    document.getElementById("jobFontInput").value = state.style.jobFont;
+    document.getElementById("gridFontInput").value = state.style.gridFont;
+    document.getElementById("rowHeightInput").value = state.style.rowHeight;
+    document.getElementById("slotWidthInput").value = state.style.slotWidth;
+    stylePending = false;
+    updateConfirmButtonState();
+    applyCSSVariables();
+  }
+
+  function updateConfirmButtonState() {
+    const btn = document.getElementById("confirmStyleBtn");
+    if (!btn) return;
+    btn.textContent = stylePending ? "Confirmar *" : "Confirmar";
+    btn.classList.toggle("pending", stylePending);
+  }
+
+  function markStylePending() {
+    stylePending = true;
+    updateConfirmButtonState();
+  }
+
+  function applyCSSVariables() {
+    const root = document.documentElement;
+    root.style.setProperty("--font-family", state.style.fontFamily);
+    root.style.setProperty("--job-font-size", state.style.jobFont + "px");
+    root.style.setProperty("--grid-font-size", state.style.gridFont + "px");
+    root.style.setProperty("--row-height", state.style.rowHeight + "px");
+    root.style.setProperty("--slot-width", state.style.slotWidth + "px");
+  }
+
+  function confirmStyles() {
+    state.style = {
+      fontFamily: document.getElementById("fontFamilyInput").value,
+      jobFont: String(document.getElementById("jobFontInput").value || "12"),
+      gridFont: String(document.getElementById("gridFontInput").value || "13"),
+      rowHeight: String(document.getElementById("rowHeightInput").value || "32"),
+      slotWidth: String(document.getElementById("slotWidthInput").value || "26")
+    };
+    stylePending = false;
+    updateConfirmButtonState();
+    applyCSSVariables();
+    renderTimeline();
+    persistState("Estilo confirmado y guardado ✓");
+  }
+
+  function resetStyles() {
+    state.style = Object.assign({}, DEFAULT_STYLE);
+    applyStyleInputs();
+    renderTimeline();
+    persistState("Estilo restaurado ✓");
+  }
+
+  function shiftDate(deltaDays) {
+    const dt = parseISO(currentDate);
+    dt.setDate(dt.getDate() + deltaDays);
+    currentDate = toISO(dt);
+    document.getElementById("datePicker").value = currentDate;
+    cancelEdit();
+    renderAll();
+  }
+
+  function onDatePick(val) {
+    if (!val) return;
+    currentDate = val;
+    cancelEdit();
+    renderAll();
+  }
+
+  function goToday() {
+    currentDate = getTodayISO();
+    document.getElementById("datePicker").value = currentDate;
+    cancelEdit();
+    renderAll();
+  }
+
+  function updateAutoEnd() {
+    const mech = document.getElementById("mechInput").value;
+    const s = parseInt(document.getElementById("startInput").value, 10);
+    const d = parseInt(document.getElementById("durInput").value, 10);
+    if (!isNaN(s) && !isNaN(d)) {
+      document.getElementById("endDisplay").value = minToHHMM(getEffectiveEnd(s, d, getLunchStart(mech)));
+    } else {
+      document.getElementById("endDisplay").value = "--:--";
+    }
+  }
+
+  function showAlert(msg, type = "error") {
+    const box = document.getElementById("alertBox");
+    box.className = msg ? `alert-box ${type}` : "alert-box";
+    box.textContent = msg || "";
+  }
+
+  function segmentsOverlap(segsA, segsB) {
+    return segsA.some(a => segsB.some(b => a.start < b.end && a.end > b.start));
+  }
+
+  function hasJobOverlap(jobs, mech, startMin, durMin, lunchStart, ignoreId = null) {
+    const candidateSegs = getJobSegments({ startMin, durMin }, lunchStart);
+    return jobs.some(j => {
+      if (j.id === ignoreId || j.mechanic !== mech) return false;
+      return segmentsOverlap(candidateSegs, getJobSegments(j, lunchStart));
+    });
+  }
+
+  function saveJob(e) {
+    e.preventDefault();
+    showAlert("");
+
+    const editId = document.getElementById("editId").value;
+    const mechanic = document.getElementById("mechInput").value;
+    const name = document.getElementById("nameInput").value.trim();
+    const category = normalizeCategory(document.getElementById("categoryInput").value);
+    const startMin = parseInt(document.getElementById("startInput").value, 10);
+    const durMin = parseInt(document.getElementById("durInput").value, 10);
+
+    const nonWork = getNonWorkingReason(currentDate);
+    if (nonWork) {
+      showAlert(`No se pueden cargar trabajos: ${nonWork.label} (${currentDate}).`);
+      return;
+    }
+
+    if (isMechanicSuspended(mechanic)) {
+      showAlert(`${mechanic} está suspendido en la fecha ${currentDate}. Activálo antes de asignarle trabajos.`);
+      return;
+    }
+
+    const lunchStart = getLunchStart(mechanic);
+    const mechEndMin = getMechEndMin(mechanic);
+
+    if (!name) return showAlert("Ingresá un nombre de trabajo o patente.");
+    if (startMin < MORNING_BLOCK_END) return showAlert("08:00 - 08:30 está bloqueado.");
+    if (startMin >= mechEndMin) {
+      return showAlert(`${mechanic} está inactivo desde las ${minToHHMM(mechEndMin)} en esta fecha.`);
+    }
+    if (lunchStart !== null && startMin >= lunchStart && startMin < lunchStart + LUNCH_DUR) {
+      return showAlert(`No se puede iniciar durante el almuerzo (${minToHHMM(lunchStart)} - ${minToHHMM(lunchStart + LUNCH_DUR)}).`);
+    }
+
+    const endMin = getEffectiveEnd(startMin, durMin, lunchStart);
+    if (endMin > mechEndMin) {
+      return showAlert(`Termina a las ${minToHHMM(endMin)} y supera el horario de ${mechanic} (${minToHHMM(mechEndMin)}).`);
+    }
+
+    const jobs = getDayJobs();
+    if (hasJobOverlap(jobs, mechanic, startMin, durMin, lunchStart, editId || null)) {
+      return showAlert(`Superposición: ${mechanic} ya tiene un trabajo en ese horario.`);
+    }
+
+    if (editId) {
+      const idx = jobs.findIndex(j => j.id === editId);
+      if (idx !== -1) jobs[idx] = { id: editId, mechanic, name, category, startMin, durMin, endMin };
+      cancelEdit();
+    } else {
+      jobs.push({
+        id: "job_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        mechanic, name, category, startMin, durMin, endMin
+      });
+      document.getElementById("nameInput").value = "";
+    }
+
+    persistState("Guardado automático ✓");
+    renderAll();
+  }
+
+  function editJob(id) {
+    const job = getDayJobs().find(j => j.id === id);
+    if (!job) return;
+    document.getElementById("editId").value = job.id;
+    document.getElementById("mechInput").value = job.mechanic;
+    document.getElementById("nameInput").value = job.name;
+    document.getElementById("categoryInput").value = normalizeCategory(job.category);
+    document.getElementById("startInput").value = String(job.startMin);
+    document.getElementById("durInput").value = String(job.durMin);
+    updateAutoEnd();
+    document.getElementById("submitBtn").textContent = "Guardar cambios";
+    document.getElementById("cancelEditBtn").style.display = "inline-block";
+    showAlert("");
+  }
+
+  function cancelEdit() {
+    document.getElementById("editId").value = "";
+    document.getElementById("nameInput").value = "";
+    document.getElementById("categoryInput").value = "PAGO";
+    document.getElementById("submitBtn").textContent = "Cargar trabajo";
+    document.getElementById("cancelEditBtn").style.display = "none";
+    showAlert("");
+  }
+
+  function deleteJob(id) {
+    state.jobsByDate[currentDate] = getDayJobs().filter(j => j.id !== id);
+    persistState("Guardado automático ✓");
+    renderAll();
+  }
+
+  function clearCurrentDate() {
+    if (!confirm(`¿Borrar todos los trabajos del ${formatDateLabel(currentDate)}?`)) return;
+    state.jobsByDate[currentDate] = [];
+    cancelEdit();
+    persistState("Guardado automático ✓");
+    renderAll();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `respaldo_taller_renault_${currentDate}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        state = {
+          jobsByDate: parsed.jobsByDate || {},
+          lunchByDate: parsed.lunchByDate || {},
+          holidaysByDate: parsed.holidaysByDate || {},
+          suspensions: Array.isArray(parsed.suspensions) ? parsed.suspensions : [],
+          style: Object.assign({}, DEFAULT_STYLE, parsed.style || {})
+        };
+        applyStyleInputs();
+        persistState("Respaldo importado ✓");
+        renderAll();
+      } catch (err) {
+        showAlert("El archivo no es un respaldo JSON válido.");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  function handleDragStartJob(event, jobId) {
+    if (viewerMode) { event.preventDefault(); return; }
+    draggedItem = { type: "job", id: jobId };
+    event.dataTransfer.setData("text/plain", JSON.stringify(draggedItem));
+  }
+
+  function handleDragStartLunch(event, mech) {
+    if (viewerMode) { event.preventDefault(); return; }
+    draggedItem = { type: "lunch", mech };
+    event.dataTransfer.setData("text/plain", JSON.stringify(draggedItem));
+  }
+
+  function handleDragOver(event, cell) {
+    event.preventDefault();
+    cell.classList.add("drop-target");
+  }
+
+  function handleDragLeave(cell) { cell.classList.remove("drop-target"); }
+
+  function handleDrop(event, mech, slotStartMin) {
+    event.preventDefault();
+    let payload = draggedItem;
+    if (!payload) {
+      try { payload = JSON.parse(event.dataTransfer.getData("text/plain")); } catch (e) {}
+    }
+    draggedItem = null;
+    document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
+    if (!payload) return;
+
+    const nonWork = getNonWorkingReason(currentDate);
+    if (nonWork) {
+      return showAlert(`No se pueden mover trabajos: ${nonWork.label} (${currentDate}).`);
+    }
+
+    if (isMechanicSuspended(mech)) {
+      return showAlert(`${mech} está suspendido en esta fecha.`);
+    }
+    if (slotStartMin < MORNING_BLOCK_END) {
+      return showAlert("08:00 - 08:30 está bloqueado.");
+    }
+
+    if (payload.type === "lunch") {
+      if (payload.mech !== mech) return showAlert("El almuerzo solo se mueve dentro de la fila del mismo mecánico.");
+      const newLunchEnd = slotStartMin + LUNCH_DUR;
+      if (newLunchEnd > END_MIN) return showAlert("El almuerzo no puede superar las 17:30.");
+      const mechJobs = getDayJobs().filter(j => j.mechanic === mech);
+      for (const j of mechJobs) {
+        if (j.startMin >= slotStartMin && j.startMin < newLunchEnd) {
+          return showAlert(`"${j.name}" comienza dentro de ese horario de almuerzo.`);
+        }
+        if (getEffectiveEnd(j.startMin, j.durMin, slotStartMin) > END_MIN) {
+          return showAlert(`Al mover el almuerzo, "${j.name}" supera el cierre (17:30).`);
+        }
+      }
+      setLunchStart(mech, slotStartMin);
+      mechJobs.forEach(j => { j.endMin = getEffectiveEnd(j.startMin, j.durMin, slotStartMin); });
+      persistState("Almuerzo actualizado ✓");
+      renderAll();
+      return;
+    }
+
+    if (payload.type === "job") {
+      const jobs = getDayJobs();
+      const job = jobs.find(j => j.id === payload.id);
+      if (!job) return;
+      const lunchStart = getLunchStart(mech);
+      const mechEndMin = getMechEndMin(mech);
+      if (slotStartMin >= mechEndMin) {
+        return showAlert(`${mech} está inactivo desde las ${minToHHMM(mechEndMin)} en esta fecha.`);
+      }
+      if (lunchStart !== null && slotStartMin >= lunchStart && slotStartMin < lunchStart + LUNCH_DUR) {
+        return showAlert("No se puede iniciar un trabajo durante el almuerzo.");
+      }
+      const newEndMin = getEffectiveEnd(slotStartMin, job.durMin, lunchStart);
+      if (newEndMin > mechEndMin) {
+        return showAlert(`Supera el horario de ${mech} (${minToHHMM(mechEndMin)}).`);
+      }
+      if (hasJobOverlap(jobs, mech, slotStartMin, job.durMin, lunchStart, job.id)) {
+        return showAlert(`${mech} ya tiene un trabajo en ese horario.`);
+      }
+      job.mechanic = mech;
+      job.startMin = slotStartMin;
+      job.endMin = newEndMin;
+      persistState("Movimiento guardado ✓");
+      renderAll();
+    }
+  }
+
+  function renderTimeline() {
+    const table = document.getElementById("timelineTable");
+    const jobs = getDayJobs();
+    const slotW = parseInt(state.style.slotWidth || "26", 10);
+
+    let colgroup = `<colgroup><col style="width:185px;">`;
+    for (let s = 0; s < TOTAL_SLOTS; s++) colgroup += `<col style="width:${slotW}px;">`;
+    colgroup += `</colgroup>`;
+
+    let thead = `${colgroup}<thead><tr><th class="mech-header" rowspan="2">Mecánico</th>`;
+    for (let h = 8; h < 17; h++) thead += `<th class="hour-header" colspan="4">${String(h).padStart(2, "0")}:00</th>`;
+    thead += `<th class="hour-header" colspan="2">17:00</th></tr><tr>`;
+    for (let s = 0; s < TOTAL_SLOTS; s++) {
+      const m = START_MIN + s * STEP_MIN;
+      thead += `<th class="sub-header ${s % 4 === 0 ? "hour-start" : ""}">:${String(m % 60).padStart(2, "0")}</th>`;
+    }
+    thead += `</tr></thead>`;
+
+    let tbody = `<tbody>`;
+    const nonWork = getNonWorkingReason(currentDate);
+    MECHANICS.forEach(mech => {
+      if (nonWork) {
+        const cls = nonWork.type === "holiday" ? "non-working-slot holiday" : "non-working-slot";
+        tbody += `<tr>
+          <td class="mech-name">${escapeHtml(mech)}</td>
+          <td class="${cls}" colspan="${TOTAL_SLOTS}">${escapeHtml(nonWork.label)}</td>
+        </tr>`;
+        return;
+      }
+
+      const susp = getSuspension(mech);
+      if (susp) {
+        const tag = susp.scope === "week" ? "SUSP. SEMANA" : "SUSP. DÍA";
+        tbody += `<tr class="mech-suspended">
+          <td class="mech-name">${escapeHtml(mech)}<span class="mech-subtag">${tag}</span></td>
+          <td class="suspended-slot" colspan="${TOTAL_SLOTS}" title="${escapeHtml(susp.reason)}">SUSPENDIDO (${susp.startISO === susp.endISO ? susp.startISO : `${susp.startISO} a ${susp.endISO}`}) — ${escapeHtml(susp.reason)}</td>
+        </tr>`;
+        return;
+      }
+
+      const lunchStart = getLunchStart(mech);
+      const mechJobs = jobs.filter(j => j.mechanic === mech);
+      const allSegs = [];
+      mechJobs.forEach(j => getJobSegments(j, lunchStart).forEach(seg => allSegs.push(seg)));
+
+      tbody += `<tr><td class="mech-name">${escapeHtml(mech)}</td>`;
+      let s = 0;
+      while (s < TOTAL_SLOTS) {
+        const slotStart = START_MIN + s * STEP_MIN;
+
+        if (s === 0) {
+          const span = Math.round(MORNING_BLOCK_DUR / STEP_MIN);
+          tbody += `<td class="blocked-start" colspan="${span}" title="Horario bloqueado (08:00 - 08:30)"></td>`;
+          s += span;
+          continue;
+        }
+
+        if (mech === "LEONARDO PATTI" && isLeoEarlyDay() && slotStart === LEO_EARLY_END_MIN) {
+          const span = TOTAL_SLOTS - s;
+          tbody += `<td class="blocked-start" colspan="${span}" title="Inactivo los lunes y jueves a partir de las 13:00 hs"></td>`;
+          s += span;
+          continue;
+        }
+
+        if (lunchStart !== null && slotStart === lunchStart) {
+          const span = Math.round(LUNCH_DUR / STEP_MIN);
+          tbody += `<td class="lunch-block" colspan="${span}" draggable="true" title="Almuerzo ${minToHHMM(lunchStart)} - ${minToHHMM(lunchStart + LUNCH_DUR)}" ondragstart="handleDragStartLunch(event, '${mech.replace(/'/g, "\\'")}')">ALM</td>`;
+          s += span;
+          continue;
+        }
+
+        const seg = allSegs.find(x => x.start === slotStart);
+        if (seg) {
+          const cat = CATEGORY_STYLES[normalizeCategory(seg.job.category)];
+          const span = Math.min(Math.round(seg.dur / STEP_MIN), TOTAL_SLOTS - s);
+          tbody += `<td class="job-block" colspan="${span}" draggable="true" style="background:${cat.bg};color:${cat.text};" onclick="editJob('${seg.job.id}')" ondragstart="handleDragStartJob(event, '${seg.job.id}')" onmouseenter="showJobTooltip(event, '${seg.job.id}')" onmousemove="moveJobTooltip(event)" onmouseleave="hideJobTooltip()">${escapeHtml(seg.job.name)}</td>`;
+          s += span;
+        } else {
+          const hourCls = s % 4 === 0 ? "hour-start" : "";
+          tbody += `<td class="slot empty-slot ${hourCls}" ondragover="handleDragOver(event, this)" ondragleave="handleDragLeave(this)" ondrop="handleDrop(event, '${mech.replace(/'/g, "\\'")}', ${slotStart})"></td>`;
+          s++;
+        }
+      }
+      tbody += `</tr>`;
+    });
+    tbody += `</tbody>`;
+    table.innerHTML = thead + tbody;
+  }
+
+  function renderJobsTable() {
+    const label = formatDateLabel(currentDate);
+    document.getElementById("dateLabel").textContent = label;
+    document.getElementById("formTitle").textContent = `CARGA DE TRABAJOS — ${label.toUpperCase()}`;
+
+    const jobs = [...getDayJobs()].sort((a, b) => {
+      const ia = MECHANICS.indexOf(a.mechanic);
+      const ib = MECHANICS.indexOf(b.mechanic);
+      if (ia !== ib) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      return a.startMin - b.startMin;
+    });
+
+    const tbody = document.getElementById("jobsTableBody");
+    if (jobs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No hay trabajos cargados para esta fecha.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = jobs.map(j => {
+      const catKey = normalizeCategory(j.category);
+      const cat = CATEGORY_STYLES[catKey];
+      const lunchStart = getLunchStart(j.mechanic);
+      const segs = getJobSegments(j, lunchStart);
+      const effEnd = segs[segs.length - 1].end;
+      const splitBadge = segs.length > 1 ? `<span class="split-tag">Corte alm.</span>` : "";
+      return `
+        <tr>
+          <td><strong>${escapeHtml(j.mechanic)}</strong></td>
+          <td>${escapeHtml(j.name)}${splitBadge}</td>
+          <td><span class="cat-badge" style="background:${cat.bg};color:${cat.text};">${cat.label}</span></td>
+          <td>${minToHHMM(j.startMin)}</td>
+          <td>${(j.durMin / 60).toFixed(2).replace(".", ",")} hs</td>
+          <td><strong style="color:var(--blue);">${minToHHMM(effEnd)}</strong></td>
+          <td><span class="badge-ok">OK</span></td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button class="btn btn-blue btn-sm" onclick="editJob('${j.id}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteJob('${j.id}')">Borrar</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderSummary() {
+    const jobs = getDayJobs();
+    const activeMechs = MECHANICS.filter(m => !isMechanicSuspended(m));
+    const totalMin = jobs.reduce((acc, j) => acc + j.durMin, 0);
+    const totalHrs = (totalMin / 60).toFixed(2).replace(".", ",");
+    const totalUsableMin = activeMechs.reduce((acc, m) => {
+      const mEnd = getMechEndMin(m);
+      const mLunch = getLunchStart(m) !== null ? LUNCH_DUR : 0;
+      return acc + Math.max(0, (mEnd - START_MIN) - MORNING_BLOCK_DUR - mLunch);
+    }, 0);
+    const occPct = totalUsableMin > 0 ? Math.round((totalMin / totalUsableMin) * 100) : 0;
+
+    document.getElementById("summaryMetrics").innerHTML = `
+      <span>Fecha: <strong>${currentDate}</strong></span>
+      <span>Mecánicos activos: <strong>${activeMechs.length}/${MECHANICS.length}</strong></span>
+      <span>Turnos: <strong>${jobs.length}</strong></span>
+      <span>Horas programadas: <strong>${totalHrs} hs</strong></span>
+      <span>Ocupación: <strong>${occPct}%</strong></span>
+    `;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function exportDayImage(format = "png") {
+    const isJpg = format === "jpeg" || format === "jpg";
+    const mime = isJpg ? "image/jpeg" : "image/png";
+    const ext = isJpg ? "jpg" : "png";
+
+    const jobs = [...getDayJobs()].sort((a, b) => a.startMin - b.startMin);
+    const totalHrs = (jobs.reduce((acc, j) => acc + j.durMin, 0) / 60).toFixed(2).replace(".", ",");
+    const slotW = Math.max(26, parseInt(state.style.slotWidth || "26", 10));
+    const rowH = Math.max(30, parseInt(state.style.rowHeight || "32", 10));
+    const mechColW = 210;
+    const headerH = 74;
+    const titleH = 68;
+    const pad = 24;
+    const gridW = mechColW + TOTAL_SLOTS * slotW;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = gridW + pad * 2;
+    canvas.height = pad + titleH + headerH + MECHANICS.length * rowH + pad;
+    const ctx = canvas.getContext("2d");
+
+    const fontBase = "Segoe UI, Calibri, Arial, sans-serif";
+    const jobFontBase = (state.style.fontFamily || "Arial, Helvetica, sans-serif").replace(/"/g, "");
+    const jobFontPx = parseInt(state.style.jobFont || "12", 10);
+    const gridFontPx = parseInt(state.style.gridFont || "13", 10);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(pad, pad, gridW, titleH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 18px ${fontBase}`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("TALLER RENAULT CENTRO — Planilla de Taller", pad + 16, pad + 24);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = `600 13px ${fontBase}`;
+    ctx.fillText(`${formatDateLabel(currentDate)} | Turnos: ${jobs.length} | Horas: ${totalHrs} hs`, pad + 16, pad + 49);
+
+    const gridTop = pad + titleH;
+    const hourRowH = 38;
+    const subRowH = headerH - hourRowH;
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(pad, gridTop, mechColW, headerH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 13px ${fontBase}`;
+    ctx.textAlign = "center";
+    ctx.fillText("Mecánico", pad + mechColW / 2, gridTop + headerH / 2);
+
+    for (let h = 8; h <= 17; h++) {
+      const startSlot = (h * 60 - START_MIN) / STEP_MIN;
+      const endSlot = h === 17 ? TOTAL_SLOTS : Math.min(TOTAL_SLOTS, ((h + 1) * 60 - START_MIN) / STEP_MIN);
+      const x = pad + mechColW + startSlot * slotW;
+      const w = (endSlot - startSlot) * slotW;
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(x, gridTop, w, hourRowH);
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(x, gridTop, w, hourRowH);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 12px ${fontBase}`;
+      ctx.fillText(`${String(h).padStart(2, "0")}:00`, x + w / 2, gridTop + hourRowH / 2);
+    }
+
+    for (let s = 0; s < TOTAL_SLOTS; s++) {
+      const m = START_MIN + s * STEP_MIN;
+      const x = pad + mechColW + s * slotW;
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(x, gridTop + hourRowH, slotW, subRowH);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.strokeRect(x, gridTop + hourRowH, slotW, subRowH);
+      ctx.fillStyle = "#334155";
+      ctx.font = `700 10px ${fontBase}`;
+      ctx.fillText(`:${String(m % 60).padStart(2, "0")}`, x + slotW / 2, gridTop + hourRowH + subRowH / 2);
+    }
+
+    const bodyTop = gridTop + headerH;
+    const nonWork = getNonWorkingReason(currentDate);
+    MECHANICS.forEach((mech, rIdx) => {
+      const y = bodyTop + rIdx * rowH;
+      if (nonWork) {
+        ctx.fillStyle = nonWork.type === "holiday" ? "#fef3c7" : "#f1f5f9";
+        ctx.fillRect(pad, y, mechColW, rowH);
+        ctx.strokeStyle = "#475569";
+        ctx.strokeRect(pad, y, mechColW, rowH);
+        ctx.fillStyle = nonWork.type === "holiday" ? "#92400e" : "#334155";
+        ctx.font = `700 ${gridFontPx}px ${fontBase}`;
+        ctx.textAlign = "left";
+        ctx.fillText(mech, pad + 10, y + rowH / 2);
+
+        ctx.fillStyle = nonWork.type === "holiday" ? "#fde68a" : "#e2e8f0";
+        ctx.fillRect(pad + mechColW, y, TOTAL_SLOTS * slotW, rowH);
+        ctx.fillStyle = nonWork.type === "holiday" ? "#92400e" : "#334155";
+        ctx.font = `700 12px ${fontBase}`;
+        ctx.textAlign = "center";
+        ctx.fillText(nonWork.label, pad + mechColW + (TOTAL_SLOTS * slotW) / 2, y + rowH / 2);
+        return;
+      }
+
+      const susp = getSuspension(mech);
+      ctx.fillStyle = susp ? "#fef2f2" : (rIdx % 2 === 0 ? "#ffffff" : "#f8fafc");
+      ctx.fillRect(pad, y, mechColW, rowH);
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(pad, y, mechColW, rowH);
+      ctx.fillStyle = susp ? "#991b1b" : "#0f172a";
+      ctx.font = `700 ${gridFontPx}px ${fontBase}`;
+      ctx.textAlign = "left";
+      ctx.fillText(mech + (susp ? " [SUSP.]" : ""), pad + 10, y + rowH / 2);
+
+      if (susp) {
+        ctx.fillStyle = "#fecaca";
+        ctx.fillRect(pad + mechColW, y, TOTAL_SLOTS * slotW, rowH);
+        ctx.fillStyle = "#991b1b";
+        ctx.font = `700 12px ${fontBase}`;
+        ctx.textAlign = "center";
+        ctx.fillText(`SUSPENDIDO — ${susp.reason}`, pad + mechColW + (TOTAL_SLOTS * slotW) / 2, y + rowH / 2);
+        return;
+      }
+
+      for (let s = 0; s < TOTAL_SLOTS; s++) {
+        const x = pad + mechColW + s * slotW;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.strokeRect(x, y, slotW, rowH);
+      }
+
+      const mbSpan = Math.round(MORNING_BLOCK_DUR / STEP_MIN);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(pad + mechColW + 1, y + 1, mbSpan * slotW - 2, rowH - 2);
+
+      const lunchStart = getLunchStart(mech);
+      if (lunchStart !== null) {
+        const lIdx = Math.round((lunchStart - START_MIN) / STEP_MIN);
+        const lSpan = Math.round(LUNCH_DUR / STEP_MIN);
+        const lx = pad + mechColW + lIdx * slotW;
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(lx + 1, y + 1, lSpan * slotW - 2, rowH - 2);
+        ctx.fillStyle = "#334155";
+        ctx.font = `700 9px ${fontBase}`;
+        ctx.textAlign = "center";
+        ctx.fillText("ALM", lx + (lSpan * slotW) / 2, y + rowH / 2);
+      }
+      if (mech === "LEONARDO PATTI" && isLeoEarlyDay()) {
+        const inIdx = Math.round((LEO_EARLY_END_MIN - START_MIN) / STEP_MIN);
+        const inSpan = TOTAL_SLOTS - inIdx;
+        const ix = pad + mechColW + inIdx * slotW;
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(ix + 1, y + 1, inSpan * slotW - 2, rowH - 2);
+      }
+
+      jobs.filter(j => j.mechanic === mech).forEach(job => {
+        const cat = CATEGORY_STYLES[normalizeCategory(job.category)];
+        getJobSegments(job, lunchStart).forEach(seg => {
+          const sIdx = Math.max(0, Math.round((seg.start - START_MIN) / STEP_MIN));
+          const span = Math.max(1, Math.min(TOTAL_SLOTS - sIdx, Math.round(seg.dur / STEP_MIN)));
+          const jx = pad + mechColW + sIdx * slotW;
+          const jw = span * slotW;
+          ctx.fillStyle = cat.bg;
+          ctx.fillRect(jx + 1, y + 2, jw - 2, rowH - 4);
+          ctx.fillStyle = cat.text;
+          ctx.font = `700 ${jobFontPx}px ${jobFontBase}`;
+          ctx.textAlign = "center";
+          ctx.fillText(job.name, jx + jw / 2, y + rowH / 2);
+        });
+      });
+    });
+
+    const link = document.createElement("a");
+    link.download = `taller_renault_${currentDate}.${ext}`;
+    link.href = isJpg ? canvas.toDataURL(mime, 0.92) : canvas.toDataURL(mime);
+    link.click();
+  }
+
+  function printWorkshop() {
+    const jobs = getDayJobs();
+    const totalHrs = (jobs.reduce((a, j) => a + j.durMin, 0) / 60).toFixed(2).replace(".", ",");
+    document.getElementById("printDateMeta").textContent = `${formatDateLabel(currentDate)} • ${jobs.length} turnos • ${totalHrs} hs`;
+    window.print();
+  }
+
+  function renderNonWorkingState() {
+    const nonWork = getNonWorkingReason(currentDate);
+    const banner = document.getElementById("nonWorkingBanner");
+    const text = document.getElementById("nonWorkingText");
+    const unmarkBtn = document.getElementById("unmarkHolidayBtn");
+    const holidayBtn = document.getElementById("holidayBtn");
+    const form = document.getElementById("jobForm");
+
+    if (holidayBtn) {
+      holidayBtn.textContent = isHoliday(currentDate) ? "Quitar feriado" : "Marcar feriado";
+    }
+
+    if (nonWork) {
+      banner.className = `non-working-banner active ${nonWork.type === "holiday" ? "holiday" : ""}`;
+      text.textContent = `${nonWork.label} — No se permite cargar ni mover trabajos en esta fecha.`;
+      unmarkBtn.style.display = isHoliday(currentDate) ? "inline-block" : "none";
+      if (form) form.classList.add("disabled-form");
+    } else {
+      banner.className = "non-working-banner";
+      text.textContent = "";
+      unmarkBtn.style.display = "none";
+      if (form) form.classList.remove("disabled-form");
+    }
+  }
+
+  function renderAll() {
+    renderNonWorkingState();
+    renderTimeline();
+    renderJobsTable();
+    renderSummary();
+    renderSuspensions();
+  }
+
+  function showJobTooltip(event, jobId) {
+    const job = getDayJobs().find(j => j.id === jobId);
+    if (!job) return;
+    const cat = CATEGORY_STYLES[normalizeCategory(job.category)];
+    const effEnd = getEffectiveEnd(job.startMin, job.durMin, getLunchStart(job.mechanic));
+    const tt = document.getElementById("hoverTooltip");
+    tt.innerHTML = `
+      <div class="tt-title">${escapeHtml(job.name)}</div>
+      <div class="tt-meta">${escapeHtml(job.mechanic)} • ${cat.label} • ${minToHHMM(job.startMin)} - ${minToHHMM(effEnd)}</div>
+    `;
+    tt.style.display = "block";
+    moveJobTooltip(event);
+  }
+
+  function moveJobTooltip(event) {
+    const tt = document.getElementById("hoverTooltip");
+    if (tt.style.display !== "block") return;
+    tt.style.left = Math.max(8, event.clientX + 14) + "px";
+    tt.style.top = Math.max(8, event.clientY + 14) + "px";
+  }
+
+  function hideJobTooltip() {
+    document.getElementById("hoverTooltip").style.display = "none";
+  }
+
+  const STYLE_POPOVERS = [
+    { groupId: "typoGroup", btnId: "typoToggleBtn", arrowId: "typoArrow" },
+    { groupId: "gridGroup", btnId: "gridToggleBtn", arrowId: "gridArrow" }
+  ];
+
+  function closeStylePopovers(exceptGroupId = null) {
+    STYLE_POPOVERS.forEach(({ groupId, btnId, arrowId }) => {
+      if (groupId === exceptGroupId) return;
+      const group = document.getElementById(groupId);
+      if (!group) return;
+      group.classList.remove("open");
+      const btn = document.getElementById(btnId);
+      const arrow = document.getElementById(arrowId);
+      if (btn) btn.setAttribute("aria-expanded", "false");
+      if (arrow) arrow.textContent = "▾";
+    });
+  }
+
+  function toggleStylePopover(event, groupId, btnId, arrowId) {
+    if (event) event.stopPropagation();
+    const group = document.getElementById(groupId);
+    const btn = document.getElementById(btnId);
+    const arrow = document.getElementById(arrowId);
+    if (!group) return;
+    const willOpen = !group.classList.contains("open");
+    closeStylePopovers(willOpen ? groupId : null);
+    group.classList.toggle("open", willOpen);
+    if (btn) btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if (arrow) arrow.textContent = willOpen ? "▴" : "▾";
+  }
+
+  document.addEventListener("click", (e) => {
+    const clickedInside = STYLE_POPOVERS.some(({ groupId }) => {
+      const group = document.getElementById(groupId);
+      return group && group.contains(e.target);
+    });
+    if (!clickedInside) closeStylePopovers();
+    const syncDd = document.getElementById("syncDropdown");
+    const vivoDd = document.getElementById("vivoDropdown");
+    if (syncDd && syncDd.classList.contains("open") && !syncDd.contains(e.target) && !(vivoDd && vivoDd.contains(e.target))) {
+      closeSyncPopover();
+    }
+    if (vivoDd && vivoDd.classList.contains("open") && !vivoDd.contains(e.target)) {
+      closeVivoMenu();
+    }
+    const jsonDd = document.getElementById("jsonDropdown");
+    if (jsonDd && jsonDd.classList.contains("open") && !jsonDd.contains(e.target)) {
+      closeJsonMenu();
+    }
+  });
+
+
+  const SYNC_CFG_KEY = "renault_centro_sync_cfg_v1";
+  let syncConfig = loadSyncConfig();
+  let viewerMode = false;
+  let syncTimer = null;
+  let lastRemoteStamp = 0;
+  let isApplyingRemote = false;
+
+  const DEFAULT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz93OHtI37wt2Z-H2gFsPqwu3qkr7fRH4mNVx-XUbN8-fN-9TFd-ZJhmHlZPHAEQu9WiQ/exec";
+  let lockedViewerByLink = false;
+
+  function loadSyncConfig() {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || "{}");
+      const modeParam = urlParams.get("mode");
+      const lockParam = urlParams.get("lock");
+      if (modeParam === "viewer") {
+        viewerMode = true;
+        if (lockParam === "1" || lockParam === "true") lockedViewerByLink = true;
+      }
+      const apiParam = (urlParams.get("api") || "").trim();
+      const roomParam = (urlParams.get("room") || "").trim();
+      const cfg = {
+        url: apiParam || (saved.url || "").trim() || DEFAULT_SYNC_URL,
+        room: roomParam || (saved.room || "").trim() || "taller-renault-centro"
+      };
+      if (apiParam || roomParam) {
+        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg));
+      }
+      return cfg;
+    } catch (e) {
+      return { url: DEFAULT_SYNC_URL, room: "taller-renault-centro" };
+    }
+  }
+
+  function applyViewerModeUI() {
+    document.body.classList.toggle("viewer-locked", viewerMode);
+    const badge = document.getElementById("roleBadge");
+    const btn = document.getElementById("modeToggleBtn");
+    if (badge) {
+      badge.textContent = viewerMode ? (lockedViewerByLink ? "SOLO LECTURA (BLOQUEADO)" : "SOLO LECTURA") : "EDITOR";
+      badge.className = "role-pill " + (viewerMode ? "viewer" : "editor");
+    }
+    if (btn) {
+      btn.textContent = viewerMode ? "Modo Editor" : "Modo Lectura";
+      btn.style.display = lockedViewerByLink ? "none" : "";
+    }
+  }
+
+  function toggleViewerMode() {
+    if (lockedViewerByLink) return;
+    viewerMode = !viewerMode;
+    applyViewerModeUI();
+    renderAll();
+  }
+
+
+  function toggleVivoMenu(event) {
+    if (event) event.stopPropagation();
+    closeStylePopovers();
+    closeJsonMenu();
+    const dd = document.getElementById("vivoDropdown");
+    const btn = document.getElementById("vivoToggleBtn");
+    if (!dd) return;
+    const willOpen = !dd.classList.contains("open");
+    dd.classList.toggle("open", willOpen);
+    if (btn) btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if (!willOpen) closeSyncPopover();
+  }
+
+  function closeVivoMenu() {
+    const dd = document.getElementById("vivoDropdown");
+    const btn = document.getElementById("vivoToggleBtn");
+    if (dd) dd.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function openSyncFromVivoMenu() {
+    closeVivoMenu();
+    const dd = document.getElementById("syncDropdown");
+    if (dd) dd.classList.add("open");
+  }
+
+  function toggleJsonMenu(event) {
+    if (event) event.stopPropagation();
+    closeStylePopovers();
+    closeVivoMenu();
+    closeSyncPopover();
+    const dd = document.getElementById("jsonDropdown");
+    const btn = document.getElementById("jsonToggleBtn");
+    if (!dd) return;
+    const willOpen = !dd.classList.contains("open");
+    dd.classList.toggle("open", willOpen);
+    if (btn) btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  }
+
+  function closeJsonMenu() {
+    const dd = document.getElementById("jsonDropdown");
+    const btn = document.getElementById("jsonToggleBtn");
+    if (dd) dd.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleSyncPopover(event) {
+    if (event) event.stopPropagation();
+    closeStylePopovers();
+    const dd = document.getElementById("syncDropdown");
+    const btn = document.getElementById("syncToggleBtn");
+    if (!dd) return;
+    const willOpen = !dd.classList.contains("open");
+    dd.classList.toggle("open", willOpen);
+    if (btn) btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  }
+
+  function closeSyncPopover() {
+    const dd = document.getElementById("syncDropdown");
+    const btn = document.getElementById("syncToggleBtn");
+    if (dd) dd.classList.remove("open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function buildViewerShareUrl() {
+    const url = (document.getElementById("syncUrlInput").value || syncConfig.url || DEFAULT_SYNC_URL).trim();
+    const room = (document.getElementById("syncRoomInput").value || syncConfig.room || "taller-renault-centro").trim() || "taller-renault-centro";
+    const base = window.location.protocol === "file:"
+      ? "https://TU-USUARIO.github.io/planificador-taller/"
+      : (window.location.origin + window.location.pathname);
+    const params = new URLSearchParams({
+      mode: "viewer",
+      lock: "1",
+      room,
+      api: url
+    });
+    return `${base}?${params.toString()}`;
+  }
+
+  function openShareViewerModal() {
+    const input = document.getElementById("viewerShareLinkInput");
+    const status = document.getElementById("viewerShareStatus");
+    if (input) input.value = buildViewerShareUrl();
+    if (status) status.textContent = "";
+    document.getElementById("shareViewerModal").classList.add("open");
+  }
+
+  function closeShareViewerModal(event) {
+    if (event && event.target && event.target.id !== "shareViewerModal") return;
+    document.getElementById("shareViewerModal").classList.remove("open");
+  }
+
+  async function copyViewerShareLink() {
+    const input = document.getElementById("viewerShareLinkInput");
+    const status = document.getElementById("viewerShareStatus");
+    if (!input) return;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      if (status) status.textContent = "Enlace de solo lectura copiado ✓";
+    } catch (e) {
+      input.select();
+      document.execCommand("copy");
+      if (status) status.textContent = "Enlace seleccionado/copiado ✓";
+    }
+  }
+
+  function downloadLockedViewerHtml() {
+    const url = (document.getElementById("syncUrlInput").value || syncConfig.url || DEFAULT_SYNC_URL).trim();
+    const room = (document.getElementById("syncRoomInput").value || syncConfig.room || "taller-renault-centro").trim() || "taller-renault-centro";
+    let cloneHtml = document.documentElement.outerHTML;
+    cloneHtml = "<!DOCTYPE html>\n" + cloneHtml.replace(
+      "let lockedViewerByLink = false;",
+      "let lockedViewerByLink = true; viewerMode = true;"
+    ).replace(
+      /const DEFAULT_SYNC_URL = "[^"]*";/,
+      `const DEFAULT_SYNC_URL = ${JSON.stringify(url)};`
+    ).replace(
+      /"taller-renault-centro"/g,
+      JSON.stringify(room)
+    );
+    const blob = new Blob([cloneHtml], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `PLANIFICADOR-LECTOR-${room}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    const status = document.getElementById("viewerShareStatus");
+    if (status) status.textContent = `Archivo ${a.download} descargado en modo lector bloqueado ✓`;
+  }
+
+  function setSyncStatus(text, cls = "") {
+    const el = document.getElementById("syncStatusText");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "sync-status " + cls;
+  }
+
+  function saveSyncConfig() {
+    const url = (document.getElementById("syncUrlInput").value || "").trim();
+    const room = (document.getElementById("syncRoomInput").value || "taller-renault-centro").trim() || "taller-renault-centro";
+    syncConfig = { url, room };
+    localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+    restartSyncLoop();
+    if (url) {
+      syncNow(true);
+    } else {
+      setSyncStatus("Local (sin nube)", "");
+    }
+  }
+
+  function clearSyncConfig() {
+    syncConfig = { url: "", room: "taller-renault-centro" };
+    localStorage.removeItem(SYNC_CFG_KEY);
+    document.getElementById("syncUrlInput").value = "";
+    restartSyncLoop();
+    setSyncStatus("Local (sin nube)", "");
+  }
+
+  function restartSyncLoop() {
+    if (syncTimer) clearInterval(syncTimer);
+    if (!syncConfig.url) return;
+    syncTimer = setInterval(() => syncNow(false), 5000);
+  }
+
+  async function pushStateToRemote() {
+    if (!syncConfig.url || viewerMode || isApplyingRemote) return;
+    const stamp = Date.now();
+    state._updatedAt = stamp;
+    lastRemoteStamp = stamp;
+    try {
+      setSyncStatus("Enviando cambios...", "warn");
+      const res = await fetch(syncConfig.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ room: syncConfig.room, updatedAt: stamp, state })
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setSyncStatus("Sincronizado en vivo ✓ (" + new Date().toLocaleTimeString() + ")", "ok");
+    } catch (err) {
+      setSyncStatus("Error al enviar (guardado local)", "err");
+    }
+  }
+
+  async function syncNow(forceApply = false) {
+    if (!syncConfig.url) {
+      setSyncStatus("Local (sin nube)", "");
+      return;
+    }
+    try {
+      const endpoint = `${syncConfig.url}${syncConfig.url.includes("?") ? "&" : "?"}room=${encodeURIComponent(syncConfig.room)}&t=${Date.now()}`;
+      const res = await fetch(endpoint, { method: "GET" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const payload = await res.json();
+      const remoteState = payload && payload.state ? payload.state : payload;
+      const remoteStamp = Number((payload && payload.updatedAt) || (remoteState && remoteState._updatedAt) || 0);
+      if (remoteState && (forceApply || remoteStamp > lastRemoteStamp)) {
+        isApplyingRemote = true;
+        lastRemoteStamp = remoteStamp || Date.now();
+        state = {
+          jobsByDate: remoteState.jobsByDate || {},
+          lunchByDate: remoteState.lunchByDate || {},
+          holidaysByDate: remoteState.holidaysByDate || {},
+          suspensions: Array.isArray(remoteState.suspensions) ? remoteState.suspensions : [],
+          style: Object.assign({}, DEFAULT_STYLE, remoteState.style || {}),
+          _updatedAt: lastRemoteStamp
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        applyStyleInputs();
+        renderAll();
+        isApplyingRemote = false;
+      }
+      setSyncStatus("En vivo ✓ (" + new Date().toLocaleTimeString() + ")", "ok");
+    } catch (err) {
+      isApplyingRemote = false;
+      setSyncStatus("Sin conexión con nube (modo local)", "err");
+    }
+  }
+
+  const _origPersistState = persistState;
+  persistState = function(msg = "Guardado automático activo") {
+    _origPersistState(msg);
+    if (!isApplyingRemote && syncConfig.url && !viewerMode) {
+      pushStateToRemote();
+    }
+  };
+
+  document.getElementById("syncUrlInput").value = syncConfig.url;
+  document.getElementById("syncRoomInput").value = syncConfig.room;
+  applyViewerModeUI();
+  applyScheduleTemplateToAllDates();
+  initControls();
+  renderAll();
+  if (syncConfig.url) {
+    restartSyncLoop();
+    syncNow(true);
+  }
+
+
+</script>
+
+</body>
+</html>
